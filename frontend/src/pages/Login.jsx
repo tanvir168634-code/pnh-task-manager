@@ -17,7 +17,14 @@ const Login = () => {
     e.preventDefault();
     try {
       const res = await axios.post(`${API_BASE_URL}/api/auth/login`, formData);
-      localStorage.setItem('user', JSON.stringify(res.data));
+      
+      // Handle both structured { user: {...}, token } and direct response formats
+      const userData = res.data.user 
+        ? { ...res.data.user, token: res.data.token } 
+        : res.data;
+
+      localStorage.setItem('user', JSON.stringify(userData));
+
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Login failed');

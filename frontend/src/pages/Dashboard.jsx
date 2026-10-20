@@ -164,6 +164,9 @@ const Dashboard = () => {
     };
   });
 
+  const displayName = user?.name || (user?.email ? user.email.split('@')[0] : 'User');
+  const avatarLetter = displayName ? displayName.charAt(0).toUpperCase() : 'U';
+
   return (
     <div className="flex h-screen bg-gray-100 font-sans">
       
@@ -225,12 +228,12 @@ const Dashboard = () => {
         {/* Top Bar */}
         <div className="flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm border border-gray-200">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">Welcome, {user?.name || 'User'}</h1>
+            <h1 className="text-2xl font-bold text-gray-800">Welcome, {displayName}</h1>
             <p className="text-sm text-gray-500">Role: <span className="font-semibold text-blue-600">{user?.role || 'Intern'}</span></p>
           </div>
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-lg">
-              {user?.name ? user.name.charAt(0) : 'U'}
+              {avatarLetter}
             </div>
           </div>
         </div>

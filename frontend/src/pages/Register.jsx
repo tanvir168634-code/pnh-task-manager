@@ -22,6 +22,7 @@ const Register = () => {
     e.preventDefault();
     try {
       await axios.post(`${API_BASE_URL}/api/auth/register`, formData);
+      alert('Registration successful! Please login.');
       navigate('/login');
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
@@ -68,7 +69,7 @@ const Register = () => {
           className="w-full p-2 mb-4 border rounded"
         >
           <option value="Intern">Intern</option>
-          <option value="Manager">Manager</option>
+          <option value="Admin">Admin</option>
         </select>
 
         <button type="submit" className="w-full bg-green-600 text-white p-2 rounded hover:bg-green-700">
