@@ -1,0 +1,489 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
+import { 
+  LayoutDashboard, 
+  CheckCircle2, 
+  Clock, 
+  AlertCircle, 
+  ListTodo, 
+  LogOut, 
+  Trash2, 
+  Edit3, 
+  PlusCircle,
+  Users,
+  UserCheck
+} from 'lucide-react';
+
+const Dashboard = () => {
+  const [user, setUser] = useState(null);
+  const [tasks, setTasks] = useState([]);
+  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard', 'tasks', 'interns'
+
+  // Task Form State
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [assignedTo, setAssignedTo] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  
+  // Editing State
+  const [editingTaskId, setEditingTaskId] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const storedUser = JSON.parse(localStorage.getItem('user'));
+    if (!storedUser || !storedUser.token) {
+      navigate('/login');
+    } else {
+      setUser(storedUser);
+      fetchTasks(storedUser.token);
+    }
+  }, [navigate]);
+
+  const fetchTasks = async (token) => {
+    try {
+      const res = await axios.get('http://localhost:5000/api/tasks', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setTasks(res.data);
+    } catch (err) {
+      console.error('Fetch tasks error:', err);
+    }
+  };
+
+  const handleCreateTask = async (e) => {
+    e.preventDefault();
+    try {
+      await axios.post(
+        'http://localhost:5000/api/tasks',
+        { title, description, assignedTo, dueDate },
+        { headers: { Authorization: `Bearer ${user.token}` } }
+      );
+      setTitle('');
+      setDescription('');
+      setAssignedTo('');
+      setDueDate('');
+      fetchTasks(user.token);
+      alert('Task created successfully!');
+    } catch (err) {
+      alert(err.response?.data?.message || 'Task creation failed');
+    }
+  };
+
+  const handleStatusChange = async (taskId, newStatus) => {
+    try {
+      await axios.put(
+        `http://localhost:5000/api/tasks/${taskId}`,
+        { status: newStatus },
+        { headers: { Authorization: `Bearer ${user.token}` } }
+      );
+      fetchTasks(user.token);
+    } catch (err) {
+      alert('Failed to update task status');
+    }
+  };
+
+  const handleDeleteTask = async (taskId) => {
+    if (window.confirm('Are you sure you want to delete this task?')) {
+      try {
+        await axios.delete(`http://localhost:5000/api/tasks/${taskId}`, {
+          headers: { Authorization: `Bearer ${user.token}` }
+        });
+        fetchTasks(user.token);
+      } catch (err) {
+        alert('Failed to delete task');
+      }
+    }
+  };
+
+  const startEdit = (task) => {
+    setEditingTaskId(task._id);
+    setEditTitle(task.title);
+    setEditDescription(task.description);
+  };
+
+  const handleUpdateTask = async (taskId) => {
+    try {
+      await axios.put(
+        `http://localhost:5000/api/tasks/${taskId}`,
+        { title: editTitle, description: editDescription },
+        { headers: { Authorization: `Bearer ${user.token}` } }
+      );
+      setEditingTaskId(null);
+      fetchTasks(user.token);
+    } catch (err) {
+      alert('Failed to update task');
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('user');
+    navigate('/login');
+  };
+
+  if (!user) return null;
+
+  // Stat Counters Calculation
+  const totalTasks = tasks.length;
+  const completedTasks = tasks.filter(t => t.status === 'Completed').length;
+  const inProgressTasks = tasks.filter(t => t.status === 'In Progress').length;
+  const pendingTasks = tasks.filter(t => t.status === 'Pending' || t.status === 'To-Do').length;
+
+  // Unique assigned interns list for Admin view
+  const assignedInterns = Array.from(
+    new Set(tasks.map(t => t.assignedTo?.email).filter(Boolean))
+  ).map(email => {
+    const userTasks = tasks.filter(t => t.assignedTo?.email === email);
+    return {
+      email,
+      name: userTasks[0]?.assignedTo?.name || 'Intern',
+      total: userTasks.length,
+      completed: userTasks.filter(t => t.status === 'Completed').length
+    };
+  });
+
+  return (
+    <div className="flex h-screen bg-gray-100 font-sans">
+      
+      {/* Sidebar */}
+      <aside className="w-64 bg-slate-900 text-white flex flex-col justify-between p-4 shadow-lg">
+        <div>
+          <div className="flex items-center space-x-3 mb-8 px-2">
+            <LayoutDashboard className="h-8 w-8 text-blue-400" />
+            <span className="text-xl font-bold tracking-wide">PnH Task Manager</span>
+          </div>
+
+          <nav className="space-y-2">
+            <button 
+              onClick={() => setActiveTab('dashboard')}
+              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg font-medium transition ${
+                activeTab === 'dashboard' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <LayoutDashboard className="h-5 w-5" />
+              <span>Dashboard</span>
+            </button>
+
+            <button 
+              onClick={() => setActiveTab('tasks')}
+              className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg font-medium transition ${
+                activeTab === 'tasks' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <ListTodo className="h-5 w-5" />
+              <span>Tasks</span>
+            </button>
+
+            {user.role === 'Admin' && (
+              <button 
+                onClick={() => setActiveTab('interns')}
+                className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg font-medium transition ${
+                  activeTab === 'interns' ? 'bg-blue-600 text-white' : 'text-gray-400 hover:bg-slate-800 hover:text-white'
+                }`}
+              >
+                <Users className="h-5 w-5" />
+                <span>Interns</span>
+              </button>
+            )}
+          </nav>
+        </div>
+
+        <button 
+          onClick={handleLogout} 
+          className="flex items-center space-x-3 px-4 py-3 text-red-400 hover:bg-red-500 hover:text-white rounded-lg transition font-medium w-full"
+        >
+          <LogOut className="h-5 w-5" />
+          <span>Logout</span>
+        </button>
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="flex-1 overflow-y-auto p-8">
+        
+        {/* Top Bar */}
+        <div className="flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-800">Welcome, {user.name}</h1>
+            <p className="text-sm text-gray-500">Role: <span className="font-semibold text-blue-600">{user.role}</span></p>
+          </div>
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-lg">
+              {user.name.charAt(0)}
+            </div>
+          </div>
+        </div>
+
+        {/* TAB 1: DASHBOARD VIEW */}
+        {activeTab === 'dashboard' && (
+          <>
+            {/* Stat Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+              <div className="bg-white p-5 rounded-xl shadow-sm border-l-4 border-blue-500 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Total Tasks</p>
+                  <h3 className="text-2xl font-bold text-gray-800 mt-1">{totalTasks}</h3>
+                </div>
+                <ListTodo className="h-8 w-8 text-blue-500 opacity-80" />
+              </div>
+
+              <div className="bg-white p-5 rounded-xl shadow-sm border-l-4 border-green-500 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Completed</p>
+                  <h3 className="text-2xl font-bold text-gray-800 mt-1">{completedTasks}</h3>
+                </div>
+                <CheckCircle2 className="h-8 w-8 text-green-500 opacity-80" />
+              </div>
+
+              <div className="bg-white p-5 rounded-xl shadow-sm border-l-4 border-yellow-500 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">In Progress</p>
+                  <h3 className="text-2xl font-bold text-gray-800 mt-1">{inProgressTasks}</h3>
+                </div>
+                <Clock className="h-8 w-8 text-yellow-500 opacity-80" />
+              </div>
+
+              <div className="bg-white p-5 rounded-xl shadow-sm border-l-4 border-red-500 flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-500">Pending</p>
+                  <h3 className="text-2xl font-bold text-gray-800 mt-1">{pendingTasks}</h3>
+                </div>
+                <AlertCircle className="h-8 w-8 text-red-500 opacity-80" />
+              </div>
+            </div>
+
+            {/* Content Layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              
+              {/* Admin Task Creation Form */}
+              {user.role === 'Admin' && (
+                <div className="lg:col-span-1 bg-white p-6 rounded-xl shadow-sm border border-gray-200 h-fit">
+                  <div className="flex items-center space-x-2 mb-4 text-gray-800">
+                    <PlusCircle className="h-5 w-5 text-blue-600" />
+                    <h2 className="text-lg font-bold">Create & Assign Task</h2>
+                  </div>
+                  <form onSubmit={handleCreateTask} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Task Title</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Setup Frontend Route"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        className="w-full p-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Description</label>
+                      <textarea
+                        placeholder="Provide detailed instructions..."
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        className="w-full p-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        rows="3"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Assignee Email</label>
+                      <input
+                        type="email"
+                        placeholder="tanvir@pnh.com"
+                        value={assignedTo}
+                        onChange={(e) => setAssignedTo(e.target.value)}
+                        className="w-full p-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Due Date</label>
+                      <input
+                        type="date"
+                        value={dueDate}
+                        onChange={(e) => setDueDate(e.target.value)}
+                        className="w-full p-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                      />
+                    </div>
+                    <button type="submit" className="w-full bg-blue-600 text-white font-medium py-2.5 rounded-lg hover:bg-blue-700 transition">
+                      Create Task
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* Tasks List */}
+              <div className={user.role === 'Admin' ? 'lg:col-span-2' : 'lg:col-span-3'}>
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                  <div className="flex justify-between items-center mb-6">
+                    <h2 className="text-lg font-bold text-gray-800">Recent Tasks</h2>
+                    <span className="text-xs bg-gray-100 text-gray-600 font-medium px-2.5 py-1 rounded-full">{tasks.length} items</span>
+                  </div>
+
+                  {tasks.length === 0 ? (
+                    <p className="text-gray-500 text-center py-8">No tasks found.</p>
+                  ) : (
+                    <div className="space-y-4">
+                      {tasks.map((task) => (
+                        <div key={task._id} className="p-4 border rounded-xl hover:shadow-md transition bg-gray-50 flex flex-col md:flex-row justify-between md:items-center gap-4">
+                          
+                          {editingTaskId === task._id ? (
+                            <div className="w-full space-y-2">
+                              <input
+                                type="text"
+                                value={editTitle}
+                                onChange={(e) => setEditTitle(e.target.value)}
+                                className="w-full p-2 border rounded-lg text-sm"
+                              />
+                              <textarea
+                                value={editDescription}
+                                onChange={(e) => setEditDescription(e.target.value)}
+                                className="w-full p-2 border rounded-lg text-sm"
+                              />
+                              <div className="flex space-x-2">
+                                <button onClick={() => handleUpdateTask(task._id)} className="bg-green-600 text-white px-3 py-1 rounded-md text-xs">Save</button>
+                                <button onClick={() => setEditingTaskId(null)} className="bg-gray-400 text-white px-3 py-1 rounded-md text-xs">Cancel</button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div>
+                              <div className="flex items-center space-x-2">
+                                <h3 className="font-bold text-gray-800">{task.title}</h3>
+                              </div>
+                              <p className="text-sm text-gray-600 mt-1">{task.description}</p>
+                              <div className="flex items-center space-x-4 text-xs text-gray-400 mt-2">
+                                <span>Due: {new Date(task.dueDate).toLocaleDateString()}</span>
+                                {task.assignedTo && (
+                                  <span className="text-blue-600 font-medium">Assignee: {task.assignedTo.email}</span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {editingTaskId !== task._id && (
+                            <div className="flex items-center space-x-3">
+                              {user.role === 'Intern' ? (
+                                <select
+                                  value={task.status}
+                                  onChange={(e) => handleStatusChange(task._id, e.target.value)}
+                                  className="p-2 border rounded-lg text-xs bg-white font-medium focus:outline-none"
+                                >
+                                  <option value="Pending">Pending</option>
+                                  <option value="In Progress">In Progress</option>
+                                  <option value="Completed">Completed</option>
+                                </select>
+                              ) : (
+                                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                                  task.status === 'Completed' ? 'bg-green-100 text-green-700' : 
+                                  task.status === 'In Progress' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'
+                                }`}>
+                                  {task.status}
+                                </span>
+                              )}
+
+                              {user.role === 'Admin' && (
+                                <div className="flex space-x-1">
+                                  <button onClick={() => startEdit(task)} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                    <Edit3 className="h-4 w-4" />
+                                  </button>
+                                  <button onClick={() => handleDeleteTask(task._id)} className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition">
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+            </div>
+          </>
+        )}
+
+        {/* TAB 2: TASKS VIEW */}
+        {activeTab === 'tasks' && (
+          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h2 className="text-xl font-bold text-gray-800">All Assigned Tasks</h2>
+                <p className="text-sm text-gray-500">View and manage full list of tasks</p>
+              </div>
+              <span className="text-xs bg-blue-100 text-blue-700 font-semibold px-3 py-1 rounded-full">{tasks.length} total</span>
+            </div>
+
+            {tasks.length === 0 ? (
+              <p className="text-gray-500 text-center py-8">No tasks found.</p>
+            ) : (
+              <div className="space-y-4">
+                {tasks.map((task) => (
+                  <div key={task._id} className="p-4 border rounded-xl hover:shadow-md transition bg-gray-50 flex justify-between items-center">
+                    <div>
+                      <h3 className="font-bold text-gray-800 text-base">{task.title}</h3>
+                      <p className="text-sm text-gray-600 mt-1">{task.description}</p>
+                      <div className="flex items-center space-x-4 text-xs text-gray-400 mt-2">
+                        <span>Due Date: {new Date(task.dueDate).toLocaleDateString()}</span>
+                        {task.assignedTo && <span className="text-blue-600 font-medium">Assigned to: {task.assignedTo.email}</span>}
+                      </div>
+                    </div>
+                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                      task.status === 'Completed' ? 'bg-green-100 text-green-700' : 
+                      task.status === 'In Progress' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'
+                    }`}>
+                      {task.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: INTERNS VIEW (Admin Only) */}
+        {activeTab === 'interns' && user.role === 'Admin' && (
+          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+            <div className="flex justify-between items-center mb-6">
+              <div>
+                <h2 className="text-xl font-bold text-gray-800">Assigned Interns Overview</h2>
+                <p className="text-sm text-gray-500">List of active interns with task statistics</p>
+              </div>
+              <span className="text-xs bg-green-100 text-green-700 font-semibold px-3 py-1 rounded-full">{assignedInterns.length} active</span>
+            </div>
+
+            {assignedInterns.length === 0 ? (
+              <p className="text-gray-500 text-center py-8">No interns assigned to any task yet.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {assignedInterns.map((intern, idx) => (
+                  <div key={idx} className="p-5 border rounded-xl bg-gray-50 hover:shadow-md transition flex items-start space-x-4">
+                    <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xl">
+                      <UserCheck className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-gray-800">{intern.name}</h3>
+                      <p className="text-xs text-blue-600 font-medium">{intern.email}</p>
+                      <div className="mt-3 text-xs text-gray-500 space-y-1">
+                        <p>Assigned Tasks: <span className="font-bold text-gray-800">{intern.total}</span></p>
+                        <p>Completed Tasks: <span className="font-bold text-green-600">{intern.completed}</span></p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+      </main>
+    </div>
+  );
+};
+
+export default Dashboard;
