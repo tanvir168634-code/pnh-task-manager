@@ -21,6 +21,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const Dashboard = () => {
   const [user, setUser] = useState(null);
   const [tasks, setTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard', 'tasks', 'interns'
 
   // Task Form State
@@ -37,12 +38,19 @@ const Dashboard = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const storedUser = JSON.parse(localStorage.getItem('user'));
-    if (!storedUser || !storedUser.token) {
+    try {
+      const storedUser = JSON.parse(localStorage.getItem('user'));
+      if (!storedUser || !storedUser.token) {
+        navigate('/login');
+      } else {
+        setUser(storedUser);
+        fetchTasks(storedUser.token);
+      }
+    } catch (err) {
+      console.error('Error reading local storage:', err);
       navigate('/login');
-    } else {
-      setUser(storedUser);
-      fetchTasks(storedUser.token);
+    } finally {
+      setLoading(false);
     }
   }, [navigate]);
 
@@ -51,7 +59,7 @@ const Dashboard = () => {
       const res = await axios.get(`${API_BASE_URL}/api/tasks`, {
         headers: { Authorization: `Bearer ${token}` }
       });
-      setTasks(res.data);
+      setTasks(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error('Fetch tasks error:', err);
     }
@@ -63,13 +71,13 @@ const Dashboard = () => {
       await axios.post(
         `${API_BASE_URL}/api/tasks`,
         { title, description, assignedTo, dueDate },
-        { headers: { Authorization: `Bearer ${user.token}` } }
+        { headers: { Authorization: `Bearer ${user?.token}` } }
       );
       setTitle('');
       setDescription('');
       setAssignedTo('');
       setDueDate('');
-      fetchTasks(user.token);
+      fetchTasks(user?.token);
       alert('Task created successfully!');
     } catch (err) {
       alert(err.response?.data?.message || 'Task creation failed');
@@ -81,9 +89,9 @@ const Dashboard = () => {
       await axios.put(
         `${API_BASE_URL}/api/tasks/${taskId}`,
         { status: newStatus },
-        { headers: { Authorization: `Bearer ${user.token}` } }
+        { headers: { Authorization: `Bearer ${user?.token}` } }
       );
-      fetchTasks(user.token);
+      fetchTasks(user?.token);
     } catch (err) {
       alert('Failed to update task status');
     }
@@ -93,9 +101,9 @@ const Dashboard = () => {
     if (window.confirm('Are you sure you want to delete this task?')) {
       try {
         await axios.delete(`${API_BASE_URL}/api/tasks/${taskId}`, {
-          headers: { Authorization: `Bearer ${user.token}` }
+          headers: { Authorization: `Bearer ${user?.token}` }
         });
-        fetchTasks(user.token);
+        fetchTasks(user?.token);
       } catch (err) {
         alert('Failed to delete task');
       }
@@ -113,10 +121,10 @@ const Dashboard = () => {
       await axios.put(
         `${API_BASE_URL}/api/tasks/${taskId}`,
         { title: editTitle, description: editDescription },
-        { headers: { Authorization: `Bearer ${user.token}` } }
+        { headers: { Authorization: `Bearer ${user?.token}` } }
       );
       setEditingTaskId(null);
-      fetchTasks(user.token);
+      fetchTasks(user?.token);
     } catch (err) {
       alert('Failed to update task');
     }
@@ -126,6 +134,14 @@ const Dashboard = () => {
     localStorage.removeItem('user');
     navigate('/login');
   };
+
+  if (loading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-gray-100">
+        <p className="text-lg font-semibold text-gray-600">Loading Dashboard...</p>
+      </div>
+    );
+  }
 
   if (!user) return null;
 
@@ -180,7 +196,7 @@ const Dashboard = () => {
               <span>Tasks</span>
             </button>
 
-            {user.role === 'Admin' && (
+            {(user?.role === 'Admin' || user?.role === 'Manager') && (
               <button 
                 onClick={() => setActiveTab('interns')}
                 className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg font-medium transition ${
@@ -209,12 +225,12 @@ const Dashboard = () => {
         {/* Top Bar */}
         <div className="flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm border border-gray-200">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">Welcome, {user.name}</h1>
-            <p className="text-sm text-gray-500">Role: <span className="font-semibold text-blue-600">{user.role}</span></p>
+            <h1 className="text-2xl font-bold text-gray-800">Welcome, {user?.name || 'User'}</h1>
+            <p className="text-sm text-gray-500">Role: <span className="font-semibold text-blue-600">{user?.role || 'Intern'}</span></p>
           </div>
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-lg">
-              {user.name.charAt(0)}
+              {user?.name ? user.name.charAt(0) : 'U'}
             </div>
           </div>
         </div>
@@ -260,8 +276,8 @@ const Dashboard = () => {
             {/* Content Layout */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               
-              {/* Admin Task Creation Form */}
-              {user.role === 'Admin' && (
+              {/* Admin/Manager Task Creation Form */}
+              {(user?.role === 'Admin' || user?.role === 'Manager') && (
                 <div className="lg:col-span-1 bg-white p-6 rounded-xl shadow-sm border border-gray-200 h-fit">
                   <div className="flex items-center space-x-2 mb-4 text-gray-800">
                     <PlusCircle className="h-5 w-5 text-blue-600" />
@@ -319,7 +335,7 @@ const Dashboard = () => {
               )}
 
               {/* Tasks List */}
-              <div className={user.role === 'Admin' ? 'lg:col-span-2' : 'lg:col-span-3'}>
+              <div className={(user?.role === 'Admin' || user?.role === 'Manager') ? 'lg:col-span-2' : 'lg:col-span-3'}>
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
                   <div className="flex justify-between items-center mb-6">
                     <h2 className="text-lg font-bold text-gray-800">Recent Tasks</h2>
@@ -358,9 +374,9 @@ const Dashboard = () => {
                               </div>
                               <p className="text-sm text-gray-600 mt-1">{task.description}</p>
                               <div className="flex items-center space-x-4 text-xs text-gray-400 mt-2">
-                                <span>Due: {new Date(task.dueDate).toLocaleDateString()}</span>
+                                <span>Due: {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}</span>
                                 {task.assignedTo && (
-                                  <span className="text-blue-600 font-medium">Assignee: {task.assignedTo.email}</span>
+                                  <span className="text-blue-600 font-medium">Assignee: {task.assignedTo?.email || task.assignedTo}</span>
                                 )}
                               </div>
                             </div>
@@ -368,7 +384,7 @@ const Dashboard = () => {
 
                           {editingTaskId !== task._id && (
                             <div className="flex items-center space-x-3">
-                              {user.role === 'Intern' ? (
+                              {user?.role === 'Intern' ? (
                                 <select
                                   value={task.status}
                                   onChange={(e) => handleStatusChange(task._id, e.target.value)}
@@ -387,7 +403,7 @@ const Dashboard = () => {
                                 </span>
                               )}
 
-                              {user.role === 'Admin' && (
+                              {(user?.role === 'Admin' || user?.role === 'Manager') && (
                                 <div className="flex space-x-1">
                                   <button onClick={() => startEdit(task)} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition">
                                     <Edit3 className="h-4 w-4" />
@@ -432,8 +448,8 @@ const Dashboard = () => {
                       <h3 className="font-bold text-gray-800 text-base">{task.title}</h3>
                       <p className="text-sm text-gray-600 mt-1">{task.description}</p>
                       <div className="flex items-center space-x-4 text-xs text-gray-400 mt-2">
-                        <span>Due Date: {new Date(task.dueDate).toLocaleDateString()}</span>
-                        {task.assignedTo && <span className="text-blue-600 font-medium">Assigned to: {task.assignedTo.email}</span>}
+                        <span>Due Date: {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : 'N/A'}</span>
+                        {task.assignedTo && <span className="text-blue-600 font-medium">Assigned to: {task.assignedTo?.email || task.assignedTo}</span>}
                       </div>
                     </div>
                     <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
@@ -449,8 +465,8 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* TAB 3: INTERNS VIEW (Admin Only) */}
-        {activeTab === 'interns' && user.role === 'Admin' && (
+        {/* TAB 3: INTERNS VIEW (Admin/Manager Only) */}
+        {activeTab === 'interns' && (user?.role === 'Admin' || user?.role === 'Manager') && (
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
             <div className="flex justify-between items-center mb-6">
               <div>
