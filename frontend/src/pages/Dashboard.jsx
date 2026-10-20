@@ -15,6 +15,9 @@ import {
   UserCheck
 } from 'lucide-react';
 
+// Vercel environment variable definition with local fallback
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 const Dashboard = () => {
   const [user, setUser] = useState(null);
   const [tasks, setTasks] = useState([]);
@@ -45,7 +48,7 @@ const Dashboard = () => {
 
   const fetchTasks = async (token) => {
     try {
-      const res = await axios.get('http://localhost:5000/api/tasks', {
+      const res = await axios.get(`${API_BASE_URL}/api/tasks`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setTasks(res.data);
@@ -58,7 +61,7 @@ const Dashboard = () => {
     e.preventDefault();
     try {
       await axios.post(
-        'http://localhost:5000/api/tasks',
+        `${API_BASE_URL}/api/tasks`,
         { title, description, assignedTo, dueDate },
         { headers: { Authorization: `Bearer ${user.token}` } }
       );
@@ -76,7 +79,7 @@ const Dashboard = () => {
   const handleStatusChange = async (taskId, newStatus) => {
     try {
       await axios.put(
-        `http://localhost:5000/api/tasks/${taskId}`,
+        `${API_BASE_URL}/api/tasks/${taskId}`,
         { status: newStatus },
         { headers: { Authorization: `Bearer ${user.token}` } }
       );
@@ -89,7 +92,7 @@ const Dashboard = () => {
   const handleDeleteTask = async (taskId) => {
     if (window.confirm('Are you sure you want to delete this task?')) {
       try {
-        await axios.delete(`http://localhost:5000/api/tasks/${taskId}`, {
+        await axios.delete(`${API_BASE_URL}/api/tasks/${taskId}`, {
           headers: { Authorization: `Bearer ${user.token}` }
         });
         fetchTasks(user.token);
@@ -108,7 +111,7 @@ const Dashboard = () => {
   const handleUpdateTask = async (taskId) => {
     try {
       await axios.put(
-        `http://localhost:5000/api/tasks/${taskId}`,
+        `${API_BASE_URL}/api/tasks/${taskId}`,
         { title: editTitle, description: editDescription },
         { headers: { Authorization: `Bearer ${user.token}` } }
       );

@@ -2,15 +2,26 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+
 const Register = () => {
-  const [formData, setFormData] = useState({ name: '', email: '', password: '', role: 'Intern', department: '' });
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    role: 'Intern',
+  });
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const handleRegister = async (e) => {
+  const handleChange = (e) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('http://localhost:5000/api/auth/register', formData);
+      await axios.post(`${API_BASE_URL}/api/auth/register`, formData);
       navigate('/login');
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
@@ -18,46 +29,54 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <form onSubmit={handleRegister} className="bg-white p-6 rounded shadow-md w-80">
+    <div className="flex justify-center items-center h-screen bg-gray-100">
+      <form onSubmit={handleSubmit} className="bg-white p-6 rounded shadow-md w-80">
         <h2 className="text-2xl font-bold mb-4 text-center">Register Account</h2>
         {error && <p className="text-red-500 text-sm mb-2">{error}</p>}
+        
         <input
           type="text"
-          placeholder="Full Name"
-          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-          className="w-full mb-3 p-2 border rounded"
+          name="name"
+          placeholder="Name"
+          value={formData.name}
+          onChange={handleChange}
+          className="w-full p-2 mb-3 border rounded"
           required
         />
         <input
           type="email"
+          name="email"
           placeholder="Email"
-          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-          className="w-full mb-3 p-2 border rounded"
+          value={formData.email}
+          onChange={handleChange}
+          className="w-full p-2 mb-3 border rounded"
           required
         />
         <input
           type="password"
+          name="password"
           placeholder="Password"
-          onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-          className="w-full mb-3 p-2 border rounded"
+          value={formData.password}
+          onChange={handleChange}
+          className="w-full p-2 mb-3 border rounded"
           required
         />
         <select
-          onChange={(e) => setFormData({ ...formData, role: e.target.value })}
-          className="w-full mb-3 p-2 border rounded"
+          name="role"
+          value={formData.role}
+          onChange={handleChange}
+          className="w-full p-2 mb-4 border rounded"
         >
           <option value="Intern">Intern</option>
-          <option value="Admin">Admin</option>
+          <option value="Manager">Manager</option>
         </select>
-        <button type="submit" className="w-full bg-green-600 text-white p-2 rounded mb-3">
+
+        <button type="submit" className="w-full bg-green-600 text-white p-2 rounded hover:bg-green-700">
           Register
         </button>
-        <p className="text-sm text-center">
-          Already have an account?{' '}
-          <Link to="/login" className="text-blue-600 hover:underline">
-            Login
-          </Link>
+
+        <p className="mt-4 text-sm text-center">
+          Already have an account? <Link to="/login" className="text-blue-500">Login</Link>
         </p>
       </form>
     </div>
