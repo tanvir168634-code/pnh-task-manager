@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { useNavigate, Link } from 'react-router-dom';
 import { User, Mail, Lock, ShieldCheck, ArrowRight, CheckCircle2, LayoutDashboard } from 'lucide-react';
+import NotificationModal from '../components/NotificationModal';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://pnh-task-manager.onrender.com';
 
@@ -14,10 +15,28 @@ const Register = () => {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Custom Modal State
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    type: 'success',
+    title: '',
+    message: '',
+    onConfirm: null
+  });
+
   const navigate = useNavigate();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const showModal = (type, title, message, onConfirm = null) => {
+    setModalConfig({ isOpen: true, type, title, message, onConfirm });
+  };
+
+  const closeModal = () => {
+    setModalConfig(prev => ({ ...prev, isOpen: false }));
   };
 
   const handleSubmit = async (e) => {
@@ -26,8 +45,17 @@ const Register = () => {
     setError('');
     try {
       await axios.post(`${API_BASE_URL}/api/auth/register`, formData);
-      alert('Registration successful! Please login.');
-      navigate('/login');
+      
+      // Modern Custom Modal Trigger
+      showModal(
+        'success', 
+        'Registration Successful!', 
+        'Your account has been created successfully. Please login to continue.',
+        () => {
+          closeModal();
+          navigate('/login');
+        }
+      );
     } catch (err) {
       setError(err.response?.data?.message || 'Registration failed');
     } finally {
@@ -36,8 +64,23 @@ const Register = () => {
   };
 
   return (
-    <div className="flex flex-row min-h-screen w-full bg-slate-900 font-sans min-w-[768px] lg:min-w-0">
+    <div className="flex flex-row min-h-screen w-full bg-slate-900 font-sans min-w-[768px] lg:min-w-0 relative">
       
+      {/* Custom Notification Modal */}
+      <NotificationModal
+        isOpen={modalConfig.isOpen}
+        onClose={() => {
+          closeModal();
+          if (modalConfig.type === 'success') {
+            navigate('/login');
+          }
+        }}
+        onConfirm={modalConfig.onConfirm}
+        type={modalConfig.type}
+        title={modalConfig.title}
+        message={modalConfig.message}
+      />
+
       {/* Left Branding Banner */}
       <div className="w-1/2 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
