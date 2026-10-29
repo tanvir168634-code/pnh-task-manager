@@ -36,10 +36,10 @@ const Login = () => {
   };
 
   return (
-    <div className="flex h-screen w-full bg-slate-900 font-sans">
+    <div className="flex flex-row min-h-screen w-full bg-slate-900 font-sans min-w-[768px] lg:min-w-0">
       
-      {/* Left Branding Banner (Split-Screen Left) */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 p-12 flex-col justify-between relative overflow-hidden">
+      {/* Left Branding Banner */}
+      <div className="w-1/2 bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -47,17 +47,17 @@ const Login = () => {
           <div className="p-2.5 bg-blue-600/20 border border-blue-500/30 rounded-xl backdrop-blur-md">
             <LayoutDashboard className="h-7 w-7 text-blue-400" />
           </div>
-          <span className="text-2xl font-bold text-white tracking-wide">PnH Task Manager</span>
+          <span className="text-xl lg:text-2xl font-bold text-white tracking-wide">PnH Task Manager</span>
         </div>
 
-        <div className="space-y-6 z-10 my-auto">
-          <h1 className="text-4xl lg:text-5xl font-extrabold text-white leading-tight">
+        <div className="space-y-6 z-10 my-auto py-8">
+          <h1 className="text-3xl lg:text-5xl font-extrabold text-white leading-tight">
             Welcome Back to <br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">
               Your Workspace
             </span>
           </h1>
-          <p className="text-slate-300 text-base max-w-md leading-relaxed">
+          <p className="text-slate-300 text-sm lg:text-base max-w-md leading-relaxed">
             Sign in to manage tasks, collaborate with interns, and track daily progress efficiently.
           </p>
 
@@ -82,12 +82,12 @@ const Login = () => {
         </div>
       </div>
 
-      {/* Right Form Container (Split-Screen Right) */}
-      <div className="w-full lg:w-1/2 bg-white flex items-center justify-center p-8 sm:p-12 overflow-y-auto">
+      {/* Right Form Container */}
+      <div className="w-1/2 bg-white flex items-center justify-center p-8 lg:p-12 overflow-y-auto">
         <div className="w-full max-w-md space-y-6">
           
-          <div className="text-center lg:text-left">
-            <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">Sign In</h2>
+          <div className="text-left">
+            <h2 className="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">Sign In</h2>
             <p className="text-sm text-slate-500 mt-1">Enter your credentials to access your account</p>
           </div>
 
@@ -99,8 +99,6 @@ const Login = () => {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            
-            {/* Email */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Email Address</label>
               <div className="relative">
@@ -111,13 +109,12 @@ const Login = () => {
                   placeholder="name@pnh.com"
                   value={formData.email}
                   onChange={handleChange}
-                  className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-slate-50/50"
+                  className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition bg-slate-50/50"
                   required
                 />
               </div>
             </div>
 
-            {/* Password */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Password</label>
               <div className="relative">
@@ -128,13 +125,12 @@ const Login = () => {
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-slate-50/50"
+                  className="w-full pl-11 pr-4 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition bg-slate-50/50"
                   required
                 />
               </div>
             </div>
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={loading}
