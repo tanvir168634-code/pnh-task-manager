@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Task = require('../models/Task');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -55,5 +56,45 @@ exports.login = async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+};
+
+// Get All Interns Overview with Task Stats (Admin View)
+exports.getInternsOverview = async (req, res) => {
+  try {
+    // 1. Fetch all users registered with role 'Intern'
+    const interns = await User.find({ role: 'Intern' }).select('-password');
+    
+    // 2. Fetch all tasks
+    const tasks = await Task.find();
+
+    // 3. Map through each intern and calculate task stats
+    const internsOverview = interns.map((intern) => {
+      const assignedTasks = tasks.filter(
+        (task) => task.assignedTo && task.assignedTo.toString() === intern._id.toString()
+      );
+
+      const totalAssigned = assignedTasks.length;
+      const completedCount = assignedTasks.filter((t) => t.status === 'Completed').length;
+      const inProgressCount = assignedTasks.filter((t) => t.status === 'In Progress').length;
+      const pendingCount = assignedTasks.filter((t) => t.status === 'Pending').length;
+
+      return {
+        _id: intern._id,
+        name: intern.name,
+        email: intern.email,
+        department: intern.department,
+        assignedTasks: totalAssigned,
+        completedTasks: completedCount,
+        inProgressTasks: inProgressCount,
+        pendingTasks: pendingCount,
+        isFree: totalAssigned === 0,
+        statusLabel: totalAssigned === 0 ? 'Free' : `${totalAssigned} Active Tasks`
+      };
+    });
+
+    res.status(200).json(internsOverview);
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to fetch interns overview', error: error.message });
   }
 };
