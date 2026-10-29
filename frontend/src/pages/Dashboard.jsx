@@ -38,6 +38,8 @@ const Dashboard = () => {
 
   const navigate = useNavigate();
 
+  const isSupervisor = user?.role === 'Supervisor' || user?.role === 'Admin' || user?.role === 'Manager';
+
   useEffect(() => {
     try {
       const storedUser = JSON.parse(localStorage.getItem('user'));
@@ -46,7 +48,7 @@ const Dashboard = () => {
       } else {
         setUser(storedUser);
         fetchTasks(storedUser.token);
-        if (storedUser.role === 'Admin' || storedUser.role === 'Manager') {
+        if (storedUser.role === 'Supervisor' || storedUser.role === 'Admin' || storedUser.role === 'Manager') {
           fetchInternsOverview(storedUser.token);
         }
       }
@@ -93,7 +95,7 @@ const Dashboard = () => {
       setAssignedTo('');
       setDueDate('');
       fetchTasks(user?.token);
-      if (user?.role === 'Admin' || user?.role === 'Manager') {
+      if (isSupervisor) {
         fetchInternsOverview(user?.token);
       }
       alert('Task created successfully!');
@@ -110,7 +112,7 @@ const Dashboard = () => {
         { headers: { Authorization: `Bearer ${user?.token}` } }
       );
       fetchTasks(user?.token);
-      if (user?.role === 'Admin' || user?.role === 'Manager') {
+      if (isSupervisor) {
         fetchInternsOverview(user?.token);
       }
     } catch (err) {
@@ -125,7 +127,7 @@ const Dashboard = () => {
           headers: { Authorization: `Bearer ${user?.token}` }
         });
         fetchTasks(user?.token);
-        if (user?.role === 'Admin' || user?.role === 'Manager') {
+        if (isSupervisor) {
           fetchInternsOverview(user?.token);
         }
       } catch (err) {
@@ -210,7 +212,7 @@ const Dashboard = () => {
               <span>Tasks</span>
             </button>
 
-            {(user?.role === 'Admin' || user?.role === 'Manager') && (
+            {isSupervisor && (
               <button 
                 onClick={() => setActiveTab('interns')}
                 className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg font-medium transition ${
@@ -240,7 +242,11 @@ const Dashboard = () => {
         <div className="flex justify-between items-center mb-8 bg-white p-4 rounded-xl shadow-sm border border-gray-200">
           <div>
             <h1 className="text-2xl font-bold text-gray-800">Welcome, {displayName}</h1>
-            <p className="text-sm text-gray-500">Role: <span className="font-semibold text-blue-600">{user?.role || 'Intern'}</span></p>
+            <p className="text-sm text-gray-500">
+              Role: <span className="font-semibold text-blue-600">
+                {(user?.role === 'Admin' || user?.role === 'Supervisor') ? 'Supervisor' : user?.role || 'Intern'}
+              </span>
+            </p>
           </div>
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-lg">
@@ -290,8 +296,8 @@ const Dashboard = () => {
             {/* Content Layout */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               
-              {/* Admin/Manager Task Creation Form */}
-              {(user?.role === 'Admin' || user?.role === 'Manager') && (
+              {/* Supervisor Task Creation Form */}
+              {isSupervisor && (
                 <div className="lg:col-span-1 bg-white p-6 rounded-xl shadow-sm border border-gray-200 h-fit">
                   <div className="flex items-center space-x-2 mb-4 text-gray-800">
                     <PlusCircle className="h-5 w-5 text-blue-600" />
@@ -349,7 +355,7 @@ const Dashboard = () => {
               )}
 
               {/* Tasks List */}
-              <div className={(user?.role === 'Admin' || user?.role === 'Manager') ? 'lg:col-span-2' : 'lg:col-span-3'}>
+              <div className={isSupervisor ? 'lg:col-span-2' : 'lg:col-span-3'}>
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
                   <div className="flex justify-between items-center mb-6">
                     <h2 className="text-lg font-bold text-gray-800">Recent Tasks</h2>
@@ -417,7 +423,7 @@ const Dashboard = () => {
                                 </span>
                               )}
 
-                              {(user?.role === 'Admin' || user?.role === 'Manager') && (
+                              {isSupervisor && (
                                 <div className="flex space-x-1">
                                   <button onClick={() => startEdit(task)} className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition">
                                     <Edit3 className="h-4 w-4" />
@@ -480,7 +486,7 @@ const Dashboard = () => {
         )}
 
         {/* TAB 3: REGISTERED INTERNS OVERVIEW */}
-        {activeTab === 'interns' && (user?.role === 'Admin' || user?.role === 'Manager') && (
+        {activeTab === 'interns' && isSupervisor && (
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
             <div className="flex justify-between items-center mb-6">
               <div>

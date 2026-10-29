@@ -1,7 +1,7 @@
 const Task = require('../models/Task');
 const User = require('../models/User');
 
-// Create Task (Admin Only)
+// Create Task (Supervisor / Admin Only)
 exports.createTask = async (req, res) => {
   try {
     const { title, description, assignedTo, priority, dueDate } = req.body;
@@ -28,11 +28,11 @@ exports.createTask = async (req, res) => {
   }
 };
 
-// Get Tasks (Admin sees all, Intern sees assigned)
+// Get Tasks (Supervisor / Admin sees all, Intern sees assigned)
 exports.getTasks = async (req, res) => {
   try {
     let tasks;
-    if (req.user.role === 'Admin') {
+    if (req.user.role === 'Supervisor' || req.user.role === 'Admin') {
       tasks = await Task.find().populate('assignedTo', 'name email');
     } else {
       tasks = await Task.find({ assignedTo: req.user.id }).populate('assignedTo', 'name email');
@@ -67,7 +67,7 @@ exports.updateTask = async (req, res) => {
   }
 };
 
-// Delete Task (Admin Only)
+// Delete Task (Supervisor / Admin Only)
 exports.deleteTask = async (req, res) => {
   try {
     const task = await Task.findById(req.params.id);
