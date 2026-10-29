@@ -4,7 +4,7 @@ const User = require('../models/User');
 // Create Task (Admin Only)
 exports.createTask = async (req, res) => {
   try {
-    const { title, description, assignedTo, dueDate } = req.body;
+    const { title, description, assignedTo, priority, dueDate } = req.body;
 
     const userToAssign = await User.findOne({ email: assignedTo });
     if (!userToAssign) {
@@ -16,11 +16,13 @@ exports.createTask = async (req, res) => {
       description,
       assignedTo: userToAssign._id,
       createdBy: req.user.id,
+      priority: priority || 'Medium',
       dueDate
     });
 
     await task.save();
-    res.status(201).json(task);
+    const populatedTask = await task.populate('assignedTo', 'name email');
+    res.status(201).json(populatedTask);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -41,10 +43,10 @@ exports.getTasks = async (req, res) => {
   }
 };
 
-// Update Task (Title, Description, Status, DueDate)
+// Update Task (Title, Description, Status, Priority, DueDate)
 exports.updateTask = async (req, res) => {
   try {
-    const { title, description, status, dueDate } = req.body;
+    const { title, description, status, priority, dueDate } = req.body;
     const task = await Task.findById(req.params.id);
 
     if (!task) {
@@ -54,10 +56,12 @@ exports.updateTask = async (req, res) => {
     if (title) task.title = title;
     if (description) task.description = description;
     if (status) task.status = status;
+    if (priority) task.priority = priority;
     if (dueDate) task.dueDate = dueDate;
 
     await task.save();
-    res.json(task);
+    const updatedTask = await task.populate('assignedTo', 'name email');
+    res.json(updatedTask);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
