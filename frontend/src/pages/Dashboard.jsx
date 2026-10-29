@@ -12,15 +12,16 @@ import {
   Edit3, 
   PlusCircle,
   Users,
-  UserCheck
+  UserCheck,
+  UserX
 } from 'lucide-react';
 
-// Vercel environment variable definition with local fallback
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://pnh-task-manager.onrender.com';
 
 const Dashboard = () => {
   const [user, setUser] = useState(null);
   const [tasks, setTasks] = useState([]);
+  const [interns, setInterns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard', 'tasks', 'interns'
 
@@ -45,6 +46,9 @@ const Dashboard = () => {
       } else {
         setUser(storedUser);
         fetchTasks(storedUser.token);
+        if (storedUser.role === 'Admin' || storedUser.role === 'Manager') {
+          fetchInternsOverview(storedUser.token);
+        }
       }
     } catch (err) {
       console.error('Error reading local storage:', err);
@@ -65,6 +69,17 @@ const Dashboard = () => {
     }
   };
 
+  const fetchInternsOverview = async (token) => {
+    try {
+      const res = await axios.get(`${API_BASE_URL}/api/auth/interns-overview`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setInterns(Array.isArray(res.data) ? res.data : []);
+    } catch (err) {
+      console.error('Fetch interns error:', err);
+    }
+  };
+
   const handleCreateTask = async (e) => {
     e.preventDefault();
     try {
@@ -78,6 +93,9 @@ const Dashboard = () => {
       setAssignedTo('');
       setDueDate('');
       fetchTasks(user?.token);
+      if (user?.role === 'Admin' || user?.role === 'Manager') {
+        fetchInternsOverview(user?.token);
+      }
       alert('Task created successfully!');
     } catch (err) {
       alert(err.response?.data?.message || 'Task creation failed');
@@ -92,6 +110,9 @@ const Dashboard = () => {
         { headers: { Authorization: `Bearer ${user?.token}` } }
       );
       fetchTasks(user?.token);
+      if (user?.role === 'Admin' || user?.role === 'Manager') {
+        fetchInternsOverview(user?.token);
+      }
     } catch (err) {
       alert('Failed to update task status');
     }
@@ -104,6 +125,9 @@ const Dashboard = () => {
           headers: { Authorization: `Bearer ${user?.token}` }
         });
         fetchTasks(user?.token);
+        if (user?.role === 'Admin' || user?.role === 'Manager') {
+          fetchInternsOverview(user?.token);
+        }
       } catch (err) {
         alert('Failed to delete task');
       }
@@ -150,19 +174,6 @@ const Dashboard = () => {
   const completedTasks = tasks.filter(t => t.status === 'Completed').length;
   const inProgressTasks = tasks.filter(t => t.status === 'In Progress').length;
   const pendingTasks = tasks.filter(t => t.status === 'Pending' || t.status === 'To-Do').length;
-
-  // Unique assigned interns list for Admin view
-  const assignedInterns = Array.from(
-    new Set(tasks.map(t => t.assignedTo?.email).filter(Boolean))
-  ).map(email => {
-    const userTasks = tasks.filter(t => t.assignedTo?.email === email);
-    return {
-      email,
-      name: userTasks[0]?.assignedTo?.name || 'Intern',
-      total: userTasks.length,
-      completed: userTasks.filter(t => t.status === 'Completed').length
-    };
-  });
 
   const displayName = user?.name || (user?.email ? user.email.split('@')[0] : 'User');
   const avatarLetter = displayName ? displayName.charAt(0).toUpperCase() : 'U';
@@ -468,34 +479,48 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* TAB 3: INTERNS VIEW (Admin/Manager Only) */}
+        {/* TAB 3: REGISTERED INTERNS OVERVIEW */}
         {activeTab === 'interns' && (user?.role === 'Admin' || user?.role === 'Manager') && (
           <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
             <div className="flex justify-between items-center mb-6">
               <div>
-                <h2 className="text-xl font-bold text-gray-800">Assigned Interns Overview</h2>
-                <p className="text-sm text-gray-500">List of active interns with task statistics</p>
+                <h2 className="text-xl font-bold text-gray-800">Registered Interns Overview</h2>
+                <p className="text-sm text-gray-500">List of all registered interns with real-time status</p>
               </div>
-              <span className="text-xs bg-green-100 text-green-700 font-semibold px-3 py-1 rounded-full">{assignedInterns.length} active</span>
+              <span className="text-xs bg-blue-100 text-blue-700 font-semibold px-3 py-1 rounded-full">
+                {interns.length} Registered
+              </span>
             </div>
 
-            {assignedInterns.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">No interns assigned to any task yet.</p>
+            {interns.length === 0 ? (
+              <p className="text-gray-500 text-center py-8">No interns registered yet.</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {assignedInterns.map((intern, idx) => (
-                  <div key={idx} className="p-5 border rounded-xl bg-gray-50 hover:shadow-md transition flex items-start space-x-4">
-                    <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xl">
-                      <UserCheck className="h-6 w-6" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-gray-800">{intern.name}</h3>
-                      <p className="text-xs text-blue-600 font-medium">{intern.email}</p>
-                      <div className="mt-3 text-xs text-gray-500 space-y-1">
-                        <p>Assigned Tasks: <span className="font-bold text-gray-800">{intern.total}</span></p>
-                        <p>Completed Tasks: <span className="font-bold text-green-600">{intern.completed}</span></p>
+                {interns.map((intern) => (
+                  <div key={intern._id} className="p-5 border rounded-xl bg-gray-50 hover:shadow-md transition flex items-start justify-between">
+                    <div className="flex items-start space-x-4">
+                      <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl ${
+                        intern.isFree ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600'
+                      }`}>
+                        {intern.isFree ? <UserX className="h-6 w-6" /> : <UserCheck className="h-6 w-6" />}
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-gray-800">{intern.name}</h3>
+                        <p className="text-xs text-blue-600 font-medium">{intern.email}</p>
+                        
+                        <div className="mt-3 text-xs text-gray-500 space-y-1">
+                          <p>Assigned Tasks: <span className="font-bold text-gray-800">{intern.assignedTasks}</span></p>
+                          <p>In Progress: <span className="font-bold text-yellow-600">{intern.inProgressTasks}</span></p>
+                          <p>Completed: <span className="font-bold text-green-600">{intern.completedTasks}</span></p>
+                        </div>
                       </div>
                     </div>
+
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                      intern.isFree ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
+                    }`}>
+                      {intern.statusLabel}
+                    </span>
                   </div>
                 ))}
               </div>
