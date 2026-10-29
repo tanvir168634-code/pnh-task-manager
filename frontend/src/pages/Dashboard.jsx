@@ -15,6 +15,7 @@ import {
   UserCheck,
   UserX
 } from 'lucide-react';
+import NotificationModal from '../components/NotificationModal';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://pnh-task-manager.onrender.com';
 
@@ -35,6 +36,15 @@ const Dashboard = () => {
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
+
+  // Custom Modal State
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    type: 'success',
+    title: '',
+    message: '',
+    onConfirm: null
+  });
 
   const navigate = useNavigate();
 
@@ -59,6 +69,14 @@ const Dashboard = () => {
       setLoading(false);
     }
   }, [navigate]);
+
+  const showModal = (type, title, message, onConfirm = null) => {
+    setModalConfig({ isOpen: true, type, title, message, onConfirm });
+  };
+
+  const closeModal = () => {
+    setModalConfig(prev => ({ ...prev, isOpen: false }));
+  };
 
   const fetchTasks = async (token) => {
     try {
@@ -98,9 +116,9 @@ const Dashboard = () => {
       if (isSupervisor) {
         fetchInternsOverview(user?.token);
       }
-      alert('Task created successfully!');
+      showModal('success', 'Task Created!', 'Task has been created and assigned successfully.');
     } catch (err) {
-      alert(err.response?.data?.message || 'Task creation failed');
+      showModal('error', 'Task Creation Failed', err.response?.data?.message || 'Failed to create task');
     }
   };
 
@@ -116,24 +134,31 @@ const Dashboard = () => {
         fetchInternsOverview(user?.token);
       }
     } catch (err) {
-      alert('Failed to update task status');
+      showModal('error', 'Update Failed', 'Failed to update task status');
     }
   };
 
-  const handleDeleteTask = async (taskId) => {
-    if (window.confirm('Are you sure you want to delete this task?')) {
-      try {
-        await axios.delete(`${API_BASE_URL}/api/tasks/${taskId}`, {
-          headers: { Authorization: `Bearer ${user?.token}` }
-        });
-        fetchTasks(user?.token);
-        if (isSupervisor) {
-          fetchInternsOverview(user?.token);
+  const handleDeleteTask = (taskId) => {
+    showModal(
+      'confirm',
+      'Delete Task?',
+      'Are you sure you want to delete this task? This action cannot be undone.',
+      async () => {
+        try {
+          await axios.delete(`${API_BASE_URL}/api/tasks/${taskId}`, {
+            headers: { Authorization: `Bearer ${user?.token}` }
+          });
+          fetchTasks(user?.token);
+          if (isSupervisor) {
+            fetchInternsOverview(user?.token);
+          }
+          closeModal();
+        } catch (err) {
+          closeModal();
+          showModal('error', 'Delete Failed', 'Failed to delete task');
         }
-      } catch (err) {
-        alert('Failed to delete task');
       }
-    }
+    );
   };
 
   const startEdit = (task) => {
@@ -151,8 +176,9 @@ const Dashboard = () => {
       );
       setEditingTaskId(null);
       fetchTasks(user?.token);
+      showModal('success', 'Task Updated', 'Task details have been updated successfully.');
     } catch (err) {
-      alert('Failed to update task');
+      showModal('error', 'Update Failed', 'Failed to update task');
     }
   };
 
@@ -181,8 +207,18 @@ const Dashboard = () => {
   const avatarLetter = displayName ? displayName.charAt(0).toUpperCase() : 'U';
 
   return (
-    <div className="flex h-screen bg-gray-100 font-sans">
+    <div className="flex h-screen bg-gray-100 font-sans relative">
       
+      {/* Custom Notification Modal */}
+      <NotificationModal
+        isOpen={modalConfig.isOpen}
+        onClose={closeModal}
+        onConfirm={modalConfig.onConfirm}
+        type={modalConfig.type}
+        title={modalConfig.title}
+        message={modalConfig.message}
+      />
+
       {/* Sidebar */}
       <aside className="w-64 bg-slate-900 text-white flex flex-col justify-between p-4 shadow-lg">
         <div>
