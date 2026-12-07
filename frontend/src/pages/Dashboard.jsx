@@ -363,15 +363,23 @@ const Dashboard = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Assignee Email</label>
-                      <input
-                        type="email"
-                        placeholder="tanvir@pnh.com"
+                      <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Assignee Intern</label>
+                      <select
                         value={assignedTo}
                         onChange={(e) => setAssignedTo(e.target.value)}
-                        className="w-full p-2.5 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full p-2.5 border rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700"
                         required
-                      />
+                      >
+                        <option value="" disabled>-- Select Registered Intern --</option>
+                        {interns.map((intern) => (
+                          <option key={intern._id} value={intern.email}>
+                            {intern.name} ({intern.email}) — {intern.isFree ? 'Available' : intern.statusLabel || 'Busy'}
+                          </option>
+                        ))}
+                      </select>
+                      {interns.length === 0 && (
+                        <p className="text-[11px] text-amber-600 mt-1">No registered interns available yet.</p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 uppercase mb-1">Due Date</label>
