@@ -16,7 +16,13 @@ import {
   ChevronDown,
   Calendar,
   AlertTriangle,
-  Camera
+  Camera,
+  Settings,
+  User,
+  Lock,
+  Eye,
+  EyeOff,
+  Save
 } from 'lucide-react';
 import NotificationModal from '../components/NotificationModal';
 
@@ -28,7 +34,19 @@ const Dashboard = () => {
   const [tasks, setTasks] = useState([]);
   const [interns, setInterns] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard', 'tasks', 'interns'
+  const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard', 'tasks', 'interns', 'settings'
+
+  // Settings Form State
+  const [profileName, setProfileName] = useState('');
+  const [profileDepartment, setProfileDepartment] = useState('');
+  const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPass, setShowCurrentPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   // Task Filter & Search State
   const [taskFilter, setTaskFilter] = useState('All'); // 'All', 'Pending', 'In Progress', 'Completed'
@@ -82,6 +100,9 @@ const Dashboard = () => {
         navigate('/login');
       } else {
         setUser(storedUser);
+        setProfileName(storedUser.name || (storedUser.email ? storedUser.email.split('@')[0] : ''));
+        setProfileDepartment(storedUser.department || 'Software Development');
+
         const savedAvatar = localStorage.getItem(`avatar_${storedUser.email}`);
         if (savedAvatar) {
           setProfilePhoto(savedAvatar);
@@ -113,9 +134,78 @@ const Dashboard = () => {
       if (user?.email) {
         localStorage.setItem(`avatar_${user.email}`, base64Image);
       }
-      showModal('success', 'Profile Photo Updated', 'Your profile image has been updated.');
+      showModal('success', 'Photo Updated!', 'Your profile picture has been updated successfully.');
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleRemovePhoto = () => {
+    setProfilePhoto(null);
+    if (user?.email) {
+      localStorage.removeItem(`avatar_${user.email}`);
+    }
+    showModal('success', 'Photo Removed', 'Your profile picture has been removed.');
+  };
+
+  const handleUpdateProfileSubmit = async (e) => {
+    e.preventDefault();
+    if (!profileName.trim()) {
+      showModal('error', 'Invalid Input', 'Name cannot be empty.');
+      return;
+    }
+
+    setIsUpdatingProfile(true);
+    try {
+      const res = await axios.put(
+        `${API_BASE_URL}/api/auth/update-profile`,
+        { name: profileName, department: profileDepartment },
+        { headers: { Authorization: `Bearer ${user?.token}` } }
+      );
+
+      const updatedUser = {
+        ...user,
+        name: res.data.user?.name || profileName,
+        department: res.data.user?.department || profileDepartment
+      };
+
+      setUser(updatedUser);
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+      showModal('success', 'Profile Updated!', 'Your name and profile details have been changed successfully.');
+    } catch (err) {
+      showModal('error', 'Update Failed', err.response?.data?.message || 'Could not update profile details.');
+    } finally {
+      setIsUpdatingProfile(false);
+    }
+  };
+
+  const handleChangePasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      showModal('error', 'Weak Password', 'New password must be at least 6 characters long.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showModal('error', 'Password Mismatch', 'New password and confirm password do not match.');
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      await axios.put(
+        `${API_BASE_URL}/api/auth/change-password`,
+        { currentPassword, newPassword },
+        { headers: { Authorization: `Bearer ${user?.token}` } }
+      );
+
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      showModal('success', 'Password Changed!', 'Your account password has been updated successfully.');
+    } catch (err) {
+      showModal('error', 'Password Change Failed', err.response?.data?.message || 'Failed to update password.');
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   const showModal = (type, title, message, onConfirm = null) => {
@@ -364,6 +454,16 @@ const Dashboard = () => {
                 <span>Interns</span>
               </button>
             )}
+
+            <button 
+              onClick={() => setActiveTab('settings')}
+              className={`w-full flex items-center space-x-3 px-4 py-2.5 rounded-lg text-sm font-medium transition ${
+                activeTab === 'settings' ? 'bg-blue-600 text-white shadow-md shadow-blue-900/30' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <Settings className="h-4 w-4" />
+              <span>Settings</span>
+            </button>
           </nav>
         </div>
 
@@ -852,6 +952,192 @@ const Dashboard = () => {
                 })}
               </div>
             )}
+          </div>
+        )}
+
+        {/* TAB 4: ACCOUNT & PROFILE SETTINGS */}
+        {activeTab === 'settings' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            {/* Card 1: Profile Information & Photo */}
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+              <div className="flex items-center space-x-2.5 mb-5 pb-4 border-b border-slate-100">
+                <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                  <User className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-800">Profile Settings</h2>
+                  <p className="text-xs text-slate-400">Update your display name, department, and avatar</p>
+                </div>
+              </div>
+
+              {/* Avatar Upload Section */}
+              <div className="flex items-center space-x-4 mb-6 p-4 bg-slate-50 rounded-xl border border-slate-200/70">
+                <div className="w-16 h-16 rounded-full bg-blue-100 border-2 border-blue-200 text-blue-600 flex items-center justify-center font-bold text-2xl overflow-hidden shrink-0">
+                  {profilePhoto ? (
+                    <img src={profilePhoto} alt={displayName} className="w-full h-full object-cover" />
+                  ) : (
+                    <span>{avatarLetter}</span>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <p className="text-xs font-bold text-slate-700">Profile Picture</p>
+                  <p className="text-[11px] text-slate-400">JPG, PNG or WebP (Max 2MB)</p>
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-3 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded-lg hover:bg-blue-700 transition"
+                    >
+                      Upload Photo
+                    </button>
+                    {profilePhoto && (
+                      <button
+                        type="button"
+                        onClick={handleRemovePhoto}
+                        className="px-3 py-1.5 bg-white border border-slate-200 text-rose-600 text-xs font-semibold rounded-lg hover:bg-rose-50 transition"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <form onSubmit={handleUpdateProfileSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="w-full p-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Email Address (Read-only)</label>
+                  <input
+                    type="email"
+                    value={user?.email || ''}
+                    disabled
+                    className="w-full p-2.5 border border-slate-200 rounded-lg text-sm bg-slate-100 text-slate-500 cursor-not-allowed"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Department</label>
+                    <input
+                      type="text"
+                      value={profileDepartment}
+                      onChange={(e) => setProfileDepartment(e.target.value)}
+                      placeholder="e.g. Software Development"
+                      className="w-full p-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Account Role</label>
+                    <input
+                      type="text"
+                      value={(user?.role === 'Admin' || user?.role === 'Supervisor') ? 'Supervisor' : user?.role || 'Intern'}
+                      disabled
+                      className="w-full p-2.5 border border-slate-200 rounded-lg text-sm bg-slate-100 text-slate-500 cursor-not-allowed"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isUpdatingProfile}
+                  className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white font-semibold py-2.5 rounded-lg hover:bg-blue-700 transition shadow-sm disabled:opacity-60"
+                >
+                  <Save className="h-4 w-4" />
+                  <span>{isUpdatingProfile ? 'Saving Changes...' : 'Save Profile Changes'}</span>
+                </button>
+              </form>
+            </div>
+
+            {/* Card 2: Security & Password Change */}
+            <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200 h-fit">
+              <div className="flex items-center space-x-2.5 mb-5 pb-4 border-b border-slate-100">
+                <div className="p-2 bg-amber-50 text-amber-600 rounded-lg">
+                  <Lock className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-slate-800">Change Password</h2>
+                  <p className="text-xs text-slate-400">Ensure your account stays secure with a strong password</p>
+                </div>
+              </div>
+
+              <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Current Password</label>
+                  <div className="relative">
+                    <input
+                      type={showCurrentPass ? 'text' : 'password'}
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Enter current password"
+                      className="w-full p-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowCurrentPass(!showCurrentPass)}
+                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                    >
+                      {showCurrentPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">New Password</label>
+                  <div className="relative">
+                    <input
+                      type={showNewPass ? 'text' : 'password'}
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Minimum 6 characters"
+                      className="w-full p-2.5 pr-10 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewPass(!showNewPass)}
+                      className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+                    >
+                      {showNewPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Confirm New Password</label>
+                  <input
+                    type="password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter new password"
+                    className="w-full p-2.5 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition"
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isChangingPassword}
+                  className="w-full flex items-center justify-center gap-2 bg-slate-900 text-white font-semibold py-2.5 rounded-lg hover:bg-slate-800 transition shadow-sm disabled:opacity-60"
+                >
+                  <Lock className="h-4 w-4" />
+                  <span>{isChangingPassword ? 'Updating Password...' : 'Update Password'}</span>
+                </button>
+              </form>
+            </div>
+
           </div>
         )}
 
