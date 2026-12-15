@@ -24,7 +24,6 @@ import {
   EyeOff,
   Save,
   X,
-  TrendingUp,
   FileText,
   Sparkles,
   Check
@@ -385,6 +384,23 @@ const Dashboard = () => {
   const inProgressTasks = tasks.filter(t => t.status === 'In Progress').length;
   const pendingTasks = tasks.filter(t => t.status === 'Pending' || t.status === 'To-Do').length;
   const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+  // Dynamic Assigning Supervisor Resolution (from assigned tasks)
+  const latestTaskWithCreator = tasks.find(
+    (t) => t.createdBy || t.assignedBy
+  );
+  const assigningSupervisorName =
+    latestTaskWithCreator?.createdBy?.name ||
+    latestTaskWithCreator?.assignedBy?.name ||
+    (typeof latestTaskWithCreator?.createdBy === 'string' && latestTaskWithCreator.createdBy.includes('@')
+      ? latestTaskWithCreator.createdBy.split('@')[0]
+      : null) ||
+    'Assigned Supervisor';
+
+  const assigningSupervisorContact =
+    latestTaskWithCreator?.createdBy?.email ||
+    latestTaskWithCreator?.assignedBy?.email ||
+    'Software Engineering Team • PnH IT Solution';
 
   // Overdue Check Helper
   const isOverdue = (dueDateStr, status) => {
@@ -802,7 +818,7 @@ const Dashboard = () => {
                 <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
                   {isSupervisor
                     ? 'Monitor intern workloads, track task completions, and manage active sprints'
-                    : `Welcome back, ${displayName} • Supervisor: Mr. Tanvir Hasan Tonmoy`}
+                    : `Welcome back, ${displayName} • PnH IT Solution Intern Workspace`}
                 </p>
               </div>
 
@@ -1151,6 +1167,13 @@ const Dashboard = () => {
                             task.status === 'Completed' ? 100 :
                             task.status === 'In Progress' ? 60 : 15;
 
+                          const taskAssigner =
+                            task.createdBy?.name ||
+                            task.assignedBy?.name ||
+                            (typeof task.createdBy === 'string' && task.createdBy.includes('@')
+                              ? task.createdBy
+                              : null);
+
                           return (
                             <div
                               key={task._id}
@@ -1180,6 +1203,11 @@ const Dashboard = () => {
                                       : 'N/A'}
                                   </strong>
                                 </span>
+                                {taskAssigner && (
+                                  <span className="text-slate-500">
+                                    Assigned by: <strong className="text-slate-700">{taskAssigner}</strong>
+                                  </span>
+                                )}
                               </div>
 
                               {/* Progress Bar & Instant Status Switcher */}
@@ -1218,7 +1246,7 @@ const Dashboard = () => {
                   </div>
                 </div>
 
-                {/* Right Column: Daily Activity Log & Supervisor Info */}
+                {/* Right Column: Daily Activity Log & Dynamic Supervisor Info */}
                 <div className="space-y-5">
                   <h2 className="text-base font-bold text-slate-900">Daily Activity Log</h2>
 
@@ -1262,7 +1290,7 @@ const Dashboard = () => {
                     </form>
                   </div>
 
-                  {/* Recent Logged Notes / Supervisor Card */}
+                  {/* Recent Logged Notes / Dynamic Supervisor Card */}
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs space-y-3">
                     <div className="flex items-center justify-between">
                       <h3 className="text-sm font-bold text-slate-900">Supervisor & Recent Logs</h3>
@@ -1270,10 +1298,8 @@ const Dashboard = () => {
                     </div>
 
                     <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                      <p className="text-xs font-bold text-slate-900">Mr. Tanvir Hasan Tonmoy</p>
-                      <p className="text-[11px] text-slate-500 mt-0.5">
-                        Software Engineering Supervisor • PnH IT Solution
-                      </p>
+                      <p className="text-xs font-bold text-slate-900">{assigningSupervisorName}</p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">{assigningSupervisorContact}</p>
                     </div>
 
                     {dailyLogs.length > 0 && (
